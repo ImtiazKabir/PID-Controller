@@ -3,6 +3,7 @@ import { Editor, PRESETS, effective } from './input.js';
 import { PLANTS, simulate, computeMetrics } from './sim.js';
 import { buildPlayback, samplePlayback } from './interp.js';
 import { SCENES } from './scenes/index.js';
+import { initWalkthrough, openWalkthrough, isOpen as lessonOpen } from './walkthrough.js';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -29,7 +30,7 @@ const state = {
   gains: { Kp: 2, Ki: 1, Kd: 0.1 },
   plantKey: 'car',
   plantParams: Object.fromEntries(Object.entries(PLANTS).map(([k, p]) => [k, Object.fromEntries(p.params.map((q) => [q.key, q.value]))])),
-  adv: { y0: 0, clampOn: false, uMin: -5, uMax: 5, antiWindup: true, dOnMeas: false },
+  adv: { y0: 0, clampOn: false, uMin: -5, uMax: 5, antiWindup: true, dOnMeas: false, handRule: false },
   hasRun: false,
   sim: null, metrics: null, ranges: null,
   reveal: 0, cursor: 0, simPlaying: false, simFps: 8,
@@ -297,7 +298,7 @@ function bindAdvanced() {
   });
   const chk = (id, key) => $(id).addEventListener('change', () => { state.adv[key] = $(id).checked; paramsChanged(); });
   num('y0', 'y0'); num('uMin', 'uMin'); num('uMax', 'uMax');
-  chk('clampOn', 'clampOn'); chk('antiWindup', 'antiWindup'); chk('dOnMeas', 'dOnMeas');
+  chk('clampOn', 'clampOn'); chk('antiWindup', 'antiWindup'); chk('dOnMeas', 'dOnMeas'); chk('handRule', 'handRule');
 }
 
 function paramsChanged() { if (state.hasRun) rerun(); }
@@ -312,6 +313,7 @@ function cfg() {
   return {
     dt: state.dt, ...state.gains, plantKey: state.plantKey,
     params: { ...state.plantParams[state.plantKey] }, ...state.adv,
+    method: state.adv.handRule ? 'euler' : 'rk4',
   };
 }
 
@@ -522,6 +524,9 @@ $('simSpeed').addEventListener('input', () => { state.simFps = +$('simSpeed').va
 
 $('runInstant').onclick = () => { runInstant(); $('s-sim').scrollIntoView({ behavior: 'smooth' }); };
 $('runAnim').onclick = runAnim;
+const openLesson = () => { stopSimAnim(); openWalkthrough(effective(state.samples), cfg()); };
+$('openLesson').onclick = openLesson;
+$('openLesson2').onclick = openLesson;
 
 /* =================== 4. interpretation =================== */
 let sceneDirty = true;
@@ -620,6 +625,7 @@ function sceneLoop(ts) {
 
 /* =================== keyboard =================== */
 document.addEventListener('keydown', (e) => {
+  if (lessonOpen()) return;
   const tag = (e.target.tagName || '').toLowerCase();
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && tag !== 'input' && tag !== 'textarea') {
     e.preventDefault(); undo(); return;
@@ -631,6 +637,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* =================== init =================== */
+initWalkthrough();
 buildGains();
 buildPlant();
 bindAdvanced();

@@ -13,6 +13,7 @@ export const PLANTS = {
     ],
     init: (y0) => [y0],
     deriv: (s, u, p) => [(u - p.b * s[0]) / p.m],
+    euler: (s, u, p, dt) => [s[0] + (dt * (u - p.b * s[0])) / p.m],
     out: (s) => s[0],
   },
   tank: {
@@ -23,6 +24,7 @@ export const PLANTS = {
     params: [{ key: 'g', label: 'tap gain g', value: 1, min: 0.1, max: 5, step: 0.05 }],
     init: (y0) => [y0],
     deriv: (s, u, p) => [p.g * u],
+    euler: (s, u, p, dt) => [s[0] + dt * p.g * u],
     out: (s) => s[0],
   },
   spring: {
@@ -37,6 +39,11 @@ export const PLANTS = {
     ],
     init: (y0) => [y0, 0],
     deriv: (s, u, p) => [s[1], (u - p.c * s[1] - p.k * s[0]) / p.m],
+    // semi-implicit Euler: new velocity first, then position with the new velocity
+    euler: (s, u, p, dt) => {
+      const v = s[1] + (dt * (u - p.c * s[1] - p.k * s[0])) / p.m;
+      return [s[0] + dt * v, v];
+    },
     out: (s) => s[0],
   },
   heater: {
@@ -50,6 +57,7 @@ export const PLANTS = {
     ],
     init: (y0) => [y0, y0],
     deriv: (s, u, p) => [(u - s[0]) / p.t1, (s[0] - s[1]) / p.t2],
+    euler: (s, u, p, dt) => [s[0] + (dt * (u - s[0])) / p.t1, s[1] + (dt * (s[0] - s[1])) / p.t2],
     out: (s) => s[1],
   },
 };
@@ -69,8 +77,11 @@ export function simulate(r, cfg) {
   const {
     dt, Kp, Ki, Kd, plantKey, params, y0 = 0,
     clampOn = false, uMin = -Infinity, uMax = Infinity,
-    antiWindup = true, dOnMeas = false, sub = 20,
+    antiWindup = true, dOnMeas = false, method = 'rk4',
   } = cfg;
+  // 'euler' = one simple update per dt (what students can do by hand)
+  const euler = method === 'euler';
+  const sub = euler ? 1 : (cfg.sub || 20);
   const plant = PLANTS[plantKey];
   const N = r.length;
   const A = () => new Float64Array(N);
@@ -80,6 +91,7 @@ export function simulate(r, cfg) {
     P: A(), I: A(), D: A(), uRaw: A(), u: A(), sat: new Uint8Array(N), frozen: new Uint8Array(N),
     tf: new Float64Array(N * sub + 1), yf: new Float64Array(N * sub + 1),
     unstable: false,
+    S: [], // plant state at the start of each frame (and after the last one)
   };
   const lo = clampOn ? Math.min(uMin, uMax) : -Infinity;
   const hi = clampOn ? Math.max(uMin, uMax) : Infinity;
@@ -89,6 +101,7 @@ export function simulate(r, cfg) {
   let integ = 0, ePrev = null, yPrev = null;
   sim.tf[0] = 0;
   sim.yf[0] = plant.out(s);
+  sim.S.push(s.slice());
   let rAbs = 1;
   for (let k = 0; k < N; k++) rAbs = Math.max(rAbs, Math.abs(r[k]));
 
@@ -121,7 +134,7 @@ export function simulate(r, cfg) {
     sim.sat[k] = u !== uRaw ? 1 : 0; sim.frozen[k] = frozen;
 
     for (let j = 1; j <= sub; j++) {
-      s = rk4(plant.deriv, s, u, params, h);
+      s = euler ? plant.euler(s, u, params, dt) : rk4(plant.deriv, s, u, params, h);
       for (let i = 0; i < s.length; i++) {
         if (!Number.isFinite(s[i]) || Math.abs(s[i]) > LIM) {
           s[i] = Number.isFinite(s[i]) ? Math.sign(s[i]) * LIM : LIM;
@@ -133,6 +146,7 @@ export function simulate(r, cfg) {
       sim.yf[idx] = plant.out(s);
       if (Math.abs(sim.yf[idx]) > 200 * rAbs) sim.unstable = true;
     }
+    sim.S.push(s.slice());
     ePrev = e; yPrev = y;
   }
   return sim;

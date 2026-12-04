@@ -289,3 +289,126 @@ input[type="range"] { accent-color: var(--accent); }
   .plotbox canvas { height: 170px; }
   .stage { aspect-ratio: 4 / 3; }
 }
+
+/* =================================================================== */
+/* Full-screen step-by-step lesson                                      */
+/* =================================================================== */
+.wt {
+  position: fixed; inset: 0; z-index: 100;
+  background: #ffffff;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  font-size: 18px;
+}
+.wt:fullscreen { background: #ffffff; }
+.wt-top {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px;
+  padding: 8px 20px; border-bottom: 1px solid var(--line); background: #fbfcfe;
+}
+.wt-title { font-weight: 800; font-size: 1.25rem; white-space: nowrap; }
+.wt-consts { display: flex; flex-wrap: wrap; gap: 8px; }
+.kchip {
+  font-family: var(--mono); font-size: 0.88rem;
+  padding: 3px 10px; border-radius: 999px;
+  border: 1.5px solid var(--line-strong); background: #fff;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+.kchip.hot { background: #fef08a; border-color: #eab308; transform: scale(1.06); font-weight: 700; }
+.kc { font-weight: 800; }
+.kc sub { font-size: 0.7em; }
+
+.wt-main {
+  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(380px, 1fr);
+  gap: 16px; padding: 10px 20px 0; min-height: 0;
+}
+.wt-graphs { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; min-height: 0; }
+.wt-gbox, .wt-barsbox {
+  display: flex; flex-direction: column; min-height: 0;
+  border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px 4px;
+}
+.wt-glabel { display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 0 6px 2px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.wt-glabel span { display: inline-flex; align-items: center; gap: 6px; }
+.wt-cv { position: relative; flex: 1; min-height: 110px; }
+.wt-cv.small { min-height: 110px; height: 110px; flex: none; }
+.wt-cv canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.wt-panel { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; padding-right: 2px; }
+.wt-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.pill {
+  font: inherit; font-size: 0.85rem; font-weight: 700;
+  padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  border: 1.5px solid var(--line-strong); background: #fff; color: var(--muted);
+}
+.pill.done { background: #dcfce7; border-color: #86efac; color: #166534; }
+.pill.cur { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.wt-card {
+  border: 2.5px solid var(--accent); border-radius: 14px;
+  padding: 14px 18px; background: #fff;
+}
+.wt-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.wt-head h3 { margin: 0; font-size: 1.45rem; }
+.wt-no { font-size: 0.85rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
+.wt-why { margin: 4px 0 8px; font-size: 1.05rem; }
+.wt-rule {
+  font-family: var(--mono); font-size: 1rem; background: #eff6ff; border-radius: 8px;
+  padding: 6px 10px; margin-bottom: 8px; color: #1e3a8a;
+}
+.wt-lines { display: flex; flex-direction: column; gap: 8px; }
+.wt-block { background: #f8fafc; border-radius: 10px; padding: 8px 12px; }
+.wt-eq { font-family: var(--mono); font-size: 1.22rem; line-height: 1.45; overflow-wrap: anywhere; }
+.wt-eq .lhs { font-weight: 800; }
+.wt-eq.sub { color: #475569; padding-left: 1.2em; }
+.wt-eq.res { padding-left: 1.2em; }
+.wt-eq.res b { font-size: 1.45rem; background: #fef08a; padding: 0 6px; border-radius: 6px; }
+.wt-eq.big { font-size: 1.5rem; }
+.wt-eq.big b { background: #fef08a; padding: 0 6px; border-radius: 6px; }
+.wt-in {
+  font: inherit; font-family: var(--mono); font-size: 1.3rem; width: 9em;
+  padding: 2px 8px; border: 2px solid var(--accent); border-radius: 8px;
+}
+.wt-try { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.wt-msg { font-weight: 700; }
+.wt-msg.ok { color: #15803d; }
+.wt-msg.bad { color: #b91c1c; }
+.wt-where { margin-top: 12px; display: grid; gap: 6px; font-size: 0.98rem; }
+.wt-where > div { display: grid; grid-template-columns: 1.6em 1fr; gap: 6px; align-items: start; }
+.wt-note {
+  margin-top: 10px; padding: 8px 12px; border-radius: 8px;
+  background: #fff7ed; border: 1.5px solid #fdba74; color: #9a3412; font-weight: 600; font-size: 0.95rem;
+}
+.wt-note.done { background: #f0fdf4; border-color: #86efac; color: #166534; }
+
+.wt-sheet {
+  height: 20vh; min-height: 100px; overflow: auto;
+  border: 1px solid var(--line); border-radius: 12px;
+}
+.wt-sheet table { border-collapse: separate; border-spacing: 0; width: 100%; font-family: var(--mono); font-size: 0.95rem; }
+.wt-sheet th {
+  position: sticky; top: 0; z-index: 1; background: #eef2f8;
+  padding: 5px 8px; text-align: right; font-family: inherit; border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+.wt-sheet td { padding: 3px 8px; text-align: right; border-bottom: 1px solid #eef1f6; white-space: nowrap; }
+.wt-sheet th:first-child, .wt-sheet td:first-child { text-align: center; color: var(--muted); }
+.wt-sheet tr.cur td { background: #fffbeb; }
+.wt-sheet td.ref { box-shadow: inset 0 0 0 3px #60a5fa; background: #eff6ff; }
+.wt-sheet td.out { box-shadow: inset 0 0 0 3px #eab308; background: #fef08a; font-weight: 800; }
+
+.wt-ctrl {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  padding: 8px 20px 10px;
+}
+.wt-ctrl .btn.xl { min-width: 110px; }
+.wt-go { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.wt-go input { width: 5em; }
+.wt-keys { font-size: 0.85rem; }
+
+@media (max-width: 900px) {
+  .wt { display: block; overflow: auto; font-size: 16px; }
+  .wt-main { grid-template-columns: minmax(0, 1fr); }
+  .wt-graphs { grid-template-rows: auto auto auto; }
+  .wt-sheet { height: auto; max-height: 320px; }
+  .wt-cv { height: 220px; flex: none; }
+  .wt-panel { overflow: visible; }
+  .wt-keys { display: none; }
+}
