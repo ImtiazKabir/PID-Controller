@@ -67,14 +67,18 @@ export class Editor {
     });
     canvas.addEventListener('pointermove', (e) => {
       this.hover = this.locate(e);
+      this.h.hover?.(this.hover.k);
       if (this.painting) this.apply(e);
       else this.draw();
     });
     const stop = () => { this.painting = false; };
     canvas.addEventListener('pointerup', stop);
     canvas.addEventListener('pointercancel', stop);
-    canvas.addEventListener('pointerleave', () => { this.hover = null; this.draw(); });
+    canvas.addEventListener('pointerleave', () => { this.hover = null; this.h.hover?.(null); this.draw(); });
+    this.ext = null; // frame highlighted from outside (e.g. the table)
   }
+
+  highlight(k) { this.ext = k; this.draw(); }
 
   geom() {
     const W = this.c.clientWidth, H = this.c.clientHeight;
@@ -151,7 +155,7 @@ export class Editor {
     }
 
     // major grid + labels
-    ctx.font = '13px system-ui, "Segoe UI", sans-serif';
+    ctx.font = '15px system-ui, "Segoe UI", sans-serif';
     const yt = ticks(yMin, yMax, Math.max(2, Math.floor(ph / 45)));
     ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     for (const v of yt.list) {
@@ -175,8 +179,8 @@ export class Editor {
     ctx.strokeStyle = '#b7c0ce'; ctx.strokeRect(l + 0.5, pt + 0.5, pw, ph);
 
     // hover column
-    if (this.hover) {
-      const k = this.hover.k;
+    if (this.hover || this.ext != null) {
+      const k = this.hover ? this.hover.k : this.ext;
       ctx.fillStyle = this.erase && this.painting ? 'rgba(225,29,72,0.12)' : 'rgba(37,99,235,0.10)';
       ctx.fillRect(X(k * dt), pt, Math.max(2, colW), ph);
     }

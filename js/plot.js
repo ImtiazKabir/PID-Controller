@@ -36,12 +36,13 @@ export class Plot {
   constructor(canvas, opts = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
-    this.o = { padL: 58, padR: 16, padT: 10, padB: 28, xLabel: 't (s)', ...opts };
+    this.o = { padL: 58, padR: 16, padT: 10, padB: 28, xLabel: 't (s)', fontSize: 13, ...opts };
     this.series = [];
     this.xr = [0, 1];
     this.yr = [-1, 1];
     this.cursor = null; // { x, band:[a,b], dots:[{y,color}] }
     this.onScrub = null;
+    this.onHover = null;
     new ResizeObserver(() => this.draw()).observe(canvas);
 
     let down = false;
@@ -55,7 +56,11 @@ export class Plot {
       canvas.setPointerCapture(ev.pointerId);
       this.onScrub && this.onScrub(toX(ev));
     });
-    canvas.addEventListener('pointermove', (ev) => { if (down && this.onScrub) this.onScrub(toX(ev)); });
+    canvas.addEventListener('pointermove', (ev) => {
+      if (down && this.onScrub) this.onScrub(toX(ev));
+      else if (this.onHover) this.onHover(toX(ev));
+    });
+    canvas.addEventListener('pointerleave', () => { if (this.onHover) this.onHover(null); });
     const up = () => { down = false; };
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up);
@@ -85,7 +90,7 @@ export class Plot {
     this.X = X; this.Y = Y;
 
     // grid + labels
-    ctx.font = '13px system-ui, "Segoe UI", sans-serif';
+    ctx.font = `${this.o.fontSize}px system-ui, "Segoe UI", sans-serif`;
     ctx.lineWidth = 1;
     const yt = ticks(y0, y1, Math.max(2, Math.floor(ph / 38)));
     ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
@@ -149,6 +154,14 @@ export class Plot {
         }
       }
       ctx.stroke();
+      if (s.dots && n <= 400) {
+        ctx.setLineDash([]);
+        ctx.fillStyle = s.color;
+        const r = s.dotR || 3.5;
+        for (let i = 0; i < n; i++) {
+          ctx.beginPath(); ctx.arc(X(s.x[i]), Y(s.y[i]), r, 0, Math.PI * 2); ctx.fill();
+        }
+      }
     }
     ctx.setLineDash([]);
     ctx.globalAlpha = 1;

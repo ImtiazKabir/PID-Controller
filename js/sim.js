@@ -2,6 +2,17 @@
 // r is held constant inside each dt frame (zero-order hold) and so is u.
 
 export const PLANTS = {
+  integrator: {
+    name: 'Integrator',
+    short: 'integrator',
+    eq: 'dy/dt = u',
+    what: 'u is how fast y changes. y just adds up u × dt every step.',
+    params: [],
+    init: (y0) => [y0],
+    deriv: (s, u) => [u],
+    euler: (s, u, p, dt) => [s[0] + u * dt],
+    out: (s) => s[0],
+  },
   car: {
     name: 'Car speed (1st order)',
     short: 'car',
@@ -14,17 +25,6 @@ export const PLANTS = {
     init: (y0) => [y0],
     deriv: (s, u, p) => [(u - p.b * s[0]) / p.m],
     euler: (s, u, p, dt) => [s[0] + (dt * (u - p.b * s[0])) / p.m],
-    out: (s) => s[0],
-  },
-  tank: {
-    name: 'Water tank (integrator)',
-    short: 'tank',
-    eq: 'dy/dt = g · u',
-    what: 'u opens the tap (or the drain if negative), y is the water level. Nothing leaks, so the level only changes while u ≠ 0.',
-    params: [{ key: 'g', label: 'tap gain g', value: 1, min: 0.1, max: 5, step: 0.05 }],
-    init: (y0) => [y0],
-    deriv: (s, u, p) => [p.g * u],
-    euler: (s, u, p, dt) => [s[0] + dt * p.g * u],
     out: (s) => s[0],
   },
   spring: {
