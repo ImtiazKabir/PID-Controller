@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PID Playground</title>
+  <meta name="description" content="An interactive PID controller simulator for the classroom: draw a target, tune Kp, Ki, Kd and watch the controller chase it.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M8 44 C20 44 22 14 32 18 S44 30 56 30' stroke='white' stroke-width='6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">PID</span><span>Playground</span></div>
+    <nav class="stepnav">
+      <a href="#s-input"><b>1</b>Target</a>
+      <a href="#s-tune"><b>2</b>Controller</a>
+      <a href="#s-sim"><b>3</b>Simulate</a>
+      <a href="#s-viz"><b>4</b>Interpret</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ================= 1. TARGET ================= -->
+    <section id="s-input" class="panel">
+      <h2><span class="num">1</span>Target function <i>r(t)</i></h2>
+      <p class="lead">This is what the controller will try to follow. Pick a preset, click on the graph paper, or type values into a table. The value is held constant for each time step <i>dt</i>.</p>
+
+      <div class="settings">
+        <label>Time step <i>dt</i> <span class="unit"><input id="dt" type="number" step="0.01" min="0.005" value="0.1"> s</span></label>
+        <label>Duration <i>T</i> <span class="unit"><input id="T" type="number" step="1" min="0.5" value="10"> s</span></label>
+        <label>y min <input id="ymin" type="number" step="0.5" value="-0.5"></label>
+        <label>y max <input id="ymax" type="number" step="0.5" value="1.5"></label>
+        <label>Snap y to
+          <select id="snap">
+            <option value="0">off</option>
+            <option value="0.01">0.01</option>
+            <option value="0.05" selected>0.05</option>
+            <option value="0.1">0.1</option>
+            <option value="0.25">0.25</option>
+            <option value="0.5">0.5</option>
+          </select>
+        </label>
+        <span class="frames" id="frameCount"></span>
+      </div>
+
+      <div class="chiprow" id="presets" aria-label="Presets"></div>
+
+      <div class="toolbar">
+        <div class="seg" role="tablist">
+          <button class="seg-btn active" data-mode="graph" role="tab">✏️ Graph paper</button>
+          <button class="seg-btn" data-mode="table" role="tab">🔢 Table of values</button>
+        </div>
+        <span class="spacer"></span>
+        <button class="btn" id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
+        <button class="btn" id="clear">Clear</button>
+      </div>
+
+      <div id="graphMode">
+        <canvas id="editor" aria-label="Graph paper editor"></canvas>
+        <p class="hint">Click or drag to set the value of each <i>dt</i> frame. <b>Shift</b>-drag or right-drag erases (an erased frame holds the previous value, shown dashed).</p>
+      </div>
+
+      <div id="tableMode" hidden>
+        <div class="tablegrid">
+          <div class="table-wrap">
+            <table id="valTable">
+              <thead><tr><th>k</th><th>t = k·dt (s)</th><th>y<sub>k</sub></th></tr></thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+          <div class="paste">
+            <label for="pasteBox">Paste a list of values y<sub>0</sub>, y<sub>1</sub>, y<sub>2</sub>, … (commas, spaces or new lines). Lines like <code>t, y</code> also work.</label>
+            <textarea id="pasteBox" rows="8" placeholder="0, 0, 0.5, 1, 1, 1, 0.8, 0.8 …"></textarea>
+            <div class="row">
+              <button class="btn primary" id="applyPaste">Apply values</button>
+              <button class="btn" id="copyValues">Copy current values here</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 2. CONTROLLER ================= -->
+    <section id="s-tune" class="panel">
+      <h2><span class="num">2</span>Controller &amp; plant</h2>
+
+      <svg class="diagram" viewBox="0 0 760 160" role="img" aria-label="Feedback loop: r minus y gives e, PID turns e into u, the plant turns u into y">
+        <defs>
+          <marker id="ah" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#14213d"/></marker>
+        </defs>
+        <g class="wire" marker-end="url(#ah)">
+          <line x1="52" y1="60" x2="108" y2="60"/>
+          <line x1="142" y1="60" x2="208" y2="60"/>
+          <line x1="452" y1="60" x2="518" y2="60"/>
+          <line x1="648" y1="60" x2="742" y2="60"/>
+          <path d="M700,60 V135 H125 V82" fill="none"/>
+        </g>
+        <text x="8" y="66" class="sig r">r(t)</text>
+        <circle cx="125" cy="60" r="17" class="sum"/>
+        <text x="125" y="67" class="sumtxt">Σ</text>
+        <text x="98" y="48" class="pm">+</text>
+        <text x="132" y="98" class="pm">−</text>
+        <text x="168" y="50" class="sig e">e</text>
+        <rect x="210" y="28" width="240" height="64" rx="12" class="pidbox"/>
+        <text x="330" y="54" class="boxtitle">PID controller</text>
+        <text x="330" y="78" class="boxeq"><tspan class="tp">K</tspan><tspan class="tp" dy="4" font-size="11">p</tspan><tspan class="tp" dy="-4">·e</tspan> + <tspan class="ti">K</tspan><tspan class="ti" dy="4" font-size="11">i</tspan><tspan class="ti" dy="-4">·∫e dt</tspan> + <tspan class="td">K</tspan><tspan class="td" dy="4" font-size="11">d</tspan><tspan class="td" dy="-4">·de/dt</tspan></text>
+        <text x="478" y="50" class="sig u">u</text>
+        <rect x="520" y="28" width="128" height="64" rx="12" class="plantbox"/>
+        <text x="584" y="56" class="boxtitle">Plant</text>
+        <text x="584" y="78" class="boxeq" id="diagPlant">car</text>
+        <text x="708" y="50" class="sig y">y(t)</text>
+        <text x="380" y="152" class="fb">feedback: measure y and compare with r</text>
+      </svg>
+
+      <div class="grid2">
+        <div class="card">
+          <h3>PID gains</h3>
+          <div id="gains"></div>
+          <div class="chiprow small" id="gainPresets"></div>
+          <details class="adv">
+            <summary>Advanced options</summary>
+            <div class="advgrid">
+              <label>Start value y(0) <input id="y0" type="number" step="0.1" value="0"></label>
+              <label class="check"><input id="clampOn" type="checkbox"> Limit output u to</label>
+              <span class="unit"><input id="uMin" type="number" step="0.5" value="-5"> … <input id="uMax" type="number" step="0.5" value="5"></span>
+              <label class="check"><input id="antiWindup" type="checkbox" checked> Anti-windup (stop integrating while u is limited)</label>
+              <label class="check"><input id="dOnMeas" type="checkbox"> Derivative on measurement (−K<sub>d</sub>·dy/dt, no “kick” on steps)</label>
+            </div>
+          </details>
+        </div>
+        <div class="card">
+          <h3>Plant: the thing being controlled</h3>
+          <select id="plant" class="big"></select>
+          <p class="eq" id="plantEq"></p>
+          <p class="muted" id="plantWhat"></p>
+          <div id="plantParams"></div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary xl" id="runInstant">⚡ Run instantly</button>
+        <button class="btn primary xl alt" id="runAnim">▶ Animate step by step</button>
+        <span class="muted">After the first run, every change re-runs the simulation live.</span>
+      </div>
+    </section>
+
+    <!-- ================= 3. SIMULATION ================= -->
+    <section id="s-sim" class="panel">
+      <h2><span class="num">3</span>Simulation</h2>
+      <div class="player">
+        <button class="btn" id="simReset" title="Back to frame 0">⏮</button>
+        <button class="btn" id="simBack" title="Previous frame (←)">◀ Step</button>
+        <button class="btn primary" id="simPlay" title="Play / pause (Space)">▶ Play</button>
+        <button class="btn" id="simFwd" title="Next frame (→)">Step ▶</button>
+        <button class="btn" id="simAll" title="Reveal all frames">⏭ All</button>
+        <label class="speed">Speed <input type="range" id="simSpeed" min="1" max="60" value="8"> <span id="simSpeedLbl" class="mono"></span></label>
+        <span class="spacer"></span>
+        <span class="mono badge" id="simFrame"></span>
+      </div>
+      <div class="simgrid">
+        <div class="plots">
+          <div class="plotbox">
+            <div class="plothead"><b>Target vs output</b><span class="key"><i class="sw dash" style="--c:var(--c-r)"></i>r (held per dt)</span><span class="key"><i class="sw" style="--c:var(--c-y)"></i>y</span></div>
+            <canvas id="plotY"></canvas>
+          </div>
+          <div class="plotbox">
+            <div class="plothead"><b>Error</b><span class="key"><i class="sw" style="--c:var(--c-e)"></i>e = r − y</span></div>
+            <canvas id="plotE"></canvas>
+          </div>
+          <div class="plotbox">
+            <div class="plothead"><b>Controller output</b>
+              <label class="key tog"><input type="checkbox" data-s="P" checked><i class="sw" style="--c:var(--c-p)"></i>P</label>
+              <label class="key tog"><input type="checkbox" data-s="I" checked><i class="sw" style="--c:var(--c-i)"></i>I</label>
+              <label class="key tog"><input type="checkbox" data-s="D" checked><i class="sw" style="--c:var(--c-d)"></i>D</label>
+              <label class="key tog"><input type="checkbox" data-s="u" checked><i class="sw thick" style="--c:var(--c-u)"></i>u = P+I+D</label>
+            </div>
+            <canvas id="plotU"></canvas>
+          </div>
+          <p class="hint">Click or drag on any plot to inspect a frame.</p>
+        </div>
+        <aside class="side">
+          <div class="card calc" id="calc"></div>
+          <div class="card" id="metrics"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================= 4. INTERPRET ================= -->
+    <section id="s-viz" class="panel">
+      <h2><span class="num">4</span>Interpret it</h2>
+      <p class="lead">The same two curves, smoothly interpolated and played back as a little story. Pick a story:</p>
+      <div class="scenes" id="sceneCards"></div>
+      <div class="stage" id="stage">
+        <canvas id="sceneCanvas"></canvas>
+        <button class="btn fsbtn" id="fs" title="Full screen">⛶</button>
+      </div>
+      <div class="player">
+        <button class="btn primary" id="vizPlay">▶ Play</button>
+        <button class="btn" id="vizRestart">⏮ Restart</button>
+        <input type="range" id="vizScrub" min="0" max="1000" value="0" class="scrub" aria-label="Playback position">
+        <span class="mono badge" id="vizTime"></span>
+        <label class="speed">Speed
+          <select id="vizSpeed">
+            <option value="0.25">×0.25</option>
+            <option value="0.5">×0.5</option>
+            <option value="1" selected>×1</option>
+            <option value="2">×2</option>
+          </select>
+        </label>
+      </div>
+      <div class="legendrow" id="sceneLegend"></div>
+      <div class="plotbox">
+        <div class="plothead"><b>Smooth interpolation</b><span class="key"><i class="sw" style="--c:var(--c-r)"></i>r smooth</span><span class="key"><i class="sw" style="--c:var(--c-y)"></i>y</span><span class="key"><i class="sw dash" style="--c:#9ca3af"></i>r as the controller saw it</span></div>
+        <canvas id="plotSmooth"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">PID Playground · a teaching tool · works offline, no tracking</footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
