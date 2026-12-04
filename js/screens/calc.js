@@ -88,6 +88,20 @@ function buildTable() {
     for (const td of tr.cells) { m[td.dataset.c] = td; td._txt = td.textContent; td._cls = td.className; }
     return m;
   });
+  fitTable();
+}
+
+// make the table as large as possible: scale the font so it fills the width
+function fitTable() {
+  const wrap = $('calcWrap'), tbl = $('calcTable');
+  const avail = wrap.clientWidth - 2;
+  if (avail <= 0 || !tbl.rows.length) return;
+  tbl.style.fontSize = '30px';
+  tbl.style.width = 'auto'; // measure the natural width, not the 100% one
+  const w = tbl.scrollWidth;
+  tbl.style.width = '';
+  const fs = Math.max(14, Math.min(40, Math.floor((30 * avail) / w * 10) / 10));
+  tbl.style.fontSize = `${fs}px`;
 }
 
 /* ---------------- values ---------------- */
@@ -276,7 +290,9 @@ function renderTable() {
     });
     if (state.screen === 1) setTimeout(() => inp.focus({ preventScroll: true }), 0);
   }
-  if (active) keepVisible($('calcWrap'), tds[active.k][active.c], 60);
+  const wrap = $('calcWrap');
+  if (wrap.scrollWidth > wrap.clientWidth + 1) fitTable(); // a long number widened a column
+  if (active) keepVisible(wrap, tds[active.k][active.c], 60);
 }
 
 function renderRules() {
@@ -480,6 +496,11 @@ export function initCalc() {
   $('cAuto').onclick = toggleAuto;
   $('cSpeed').onchange = () => { if (autoTimer) startAuto(); };
   $('cClear').onclick = clearAll;
+  let lastW = 0;
+  new ResizeObserver(() => {
+    const w = $('calcWrap').clientWidth;
+    if (Math.abs(w - lastW) > 1) { lastW = w; fitTable(); }
+  }).observe($('calcWrap'));
 }
 
 // called whenever the simulation was recomputed (any parameter or target change)

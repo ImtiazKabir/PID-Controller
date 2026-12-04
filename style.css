@@ -53,8 +53,8 @@ body {
 /* ---------- top bar + stepper ---------- */
 .topbar {
   display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap;
-  padding: 0.45rem 1.1rem;
-  background: #fff; border-bottom: 1px solid var(--line);
+  padding: 0.2rem 0.8rem;
+  background: #fff; border-bottom: 1px solid var(--line); font-size: 0.85rem;
 }
 .brand { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 1.15rem; }
 .logo { background: var(--accent); color: #fff; border-radius: 8px; padding: 1px 8px; font-weight: 800; letter-spacing: 0.04em; }
@@ -84,11 +84,11 @@ body {
 }
 .screen {
   flex: 0 0 25%; height: 100%; min-height: 0;
-  display: grid; gap: 0.8rem; padding: 0.8rem 1rem;
+  display: grid; gap: 0.6rem; padding: 0.5rem 0.7rem;
 }
 .s-target { grid-template-columns: minmax(230px, 17rem) minmax(0, 1fr) minmax(200px, 15rem); }
-.s-calc { grid-template-columns: minmax(230px, 16rem) minmax(0, 1fr) minmax(280px, 22rem); }
-.s-calc.collapsed { grid-template-columns: 3rem minmax(0, 1fr) minmax(280px, 22rem); }
+.s-calc { grid-template-columns: minmax(230px, 16rem) minmax(0, 1fr) minmax(250px, 17rem); }
+.s-calc.collapsed { grid-template-columns: 2.4rem minmax(0, 1fr) minmax(250px, 17rem); }
 .s-result { grid-template-columns: minmax(230px, 17rem) minmax(0, 1fr) minmax(220px, 17rem); }
 .s-interp { grid-template-columns: minmax(230px, 17rem) minmax(0, 1fr); }
 
@@ -200,22 +200,22 @@ input[type="range"] { accent-color: var(--accent); }
 .tbl-wrap.big { border-radius: 14px; }
 .bigtable {
   width: 100%; border-collapse: separate; border-spacing: 0;
-  font-size: clamp(15px, 1.35vw, 26px);
+  font-size: 22px; /* set by JS to fill the available width */
   font-variant-numeric: tabular-nums lining-nums;
 }
 .bigtable th {
   position: sticky; top: 0; z-index: 2; background: #eef2f8;
-  padding: 0.35rem 0.5rem; text-align: right; white-space: nowrap;
-  font-family: var(--mathf); font-weight: 400; font-size: 1.2em;
+  padding: 0.2em 0.3em; text-align: right; white-space: nowrap; min-width: 0;
+  font-family: var(--mathf); font-weight: 400; font-size: 1.15em;
   border-bottom: 2px solid var(--line-strong);
 }
 .bigtable th .frac { font-size: 0.8em; }
 .bigtable td {
-  padding: 0.22rem 0.5rem; text-align: right; white-space: nowrap;
+  padding: 0.14em 0.3em; text-align: right; white-space: nowrap; min-width: 4em;
   border-bottom: 1px solid #edf0f5;
   transition: background 0.25s;
 }
-.bigtable td.t { color: var(--muted); }
+.bigtable td.t { color: var(--muted); min-width: 2.6em; }
 .bigtable td.sep, .bigtable th.sep { border-left: 2px solid #e5e9f0; }
 .bigtable tr.cur td { background: #fffbeb; }
 .bigtable td.ref { box-shadow: inset 0 0 0 3px var(--ref); background: #eff6ff; }
@@ -238,7 +238,7 @@ input[type="range"] { accent-color: var(--accent); }
 .rule .math { font-size: 1em; }
 .rule.act {
   border: 3px solid var(--hot-edge); background: #fffdf0; color: var(--ink);
-  font-size: 1.3rem; padding: 0.55rem 0.8rem;
+  font-size: 1.25rem; padding: 0.5rem 0.65rem;
 }
 .rule .calc { margin-top: 0.3rem; padding-left: 0.9em; line-height: 1.6; }
 .rule .calc .res { background: var(--hot); border-radius: 6px; padding: 0 0.3em; font-weight: 600; }
@@ -286,9 +286,12 @@ input[type="range"] { accent-color: var(--accent); }
 
 /* ---------- bottom navigation ---------- */
 .navbar {
-  display: flex; align-items: center; gap: 0.8rem;
-  padding: 0.5rem 1rem; background: #fff; border-top: 1px solid var(--line);
+  display: flex; align-items: center; gap: 0.6rem;
+  padding: 0.3rem 0.7rem; background: #fff; border-top: 1px solid var(--line);
+  font-size: 0.8rem;
 }
+.navbar .btn, .navbar .btn.xl { font-size: 1em; min-height: 1.9rem; padding: 0.15rem 0.7rem; border-radius: 8px; }
+.navbar select { font-size: 1em; padding: 0.15em 0.35em; }
 .navmid { flex: 1; min-width: 0; display: flex; justify-content: center; }
 .ctl { display: none; align-items: center; gap: 0.45rem; flex-wrap: wrap; justify-content: center; }
 .ctl.show { display: flex; }
@@ -310,6 +313,5 @@ input[type="range"] { accent-color: var(--accent); }
   .navbar { flex-wrap: wrap; justify-content: space-between; }
   .navmid { order: 3; flex-basis: 100%; }
   .stepper .sep { display: none; }
-  .bigtable { font-size: 15px; }
 }
 .note-bad { margin: 0; background: #fff1f2; border: 1.5px solid #fda4af; color: #9f1239; border-radius: 8px; padding: 0.45rem 0.6rem; font-weight: 600; font-size: 0.9rem; }
