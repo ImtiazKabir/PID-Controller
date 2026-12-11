@@ -4,7 +4,7 @@ import { simulate, PLANTS } from './sim.js';
 import { effective } from './input.js';
 
 export const state = {
-  dt: 1, T: 20, yMin: 0, yMax: 120, snap: 1,
+  dt: 1, T: 5, yMin: 0, yMax: 120, snap: 1,
   samples: [],
   gains: { Kp: 0.5, Ki: 0.1, Kd: 0.05 },
   rule: 'integrator',

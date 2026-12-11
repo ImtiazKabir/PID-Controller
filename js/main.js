@@ -67,7 +67,12 @@ function init() {
     else if (e.key === 'PageUp') { e.preventDefault(); go(state.screen - 1); }
   });
 
+  // show the first screen without the slide animation
+  const track = $('track');
+  track.style.transition = 'none';
   go(1);
+  track.getBoundingClientRect();
+  requestAnimationFrame(() => { track.style.transition = ''; });
 }
 
 init();

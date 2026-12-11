@@ -91,15 +91,17 @@ function buildTable() {
 }
 
 // make the table as large as possible: scale the font so it fills the width
+let fitW = -1;
 function fitTable() {
   const wrap = $('calcWrap'), tbl = $('calcTable');
+  fitW = wrap.clientWidth;
   const avail = wrap.clientWidth - 2;
   if (avail <= 0 || !tbl.rows.length) return;
   tbl.style.fontSize = '30px';
   tbl.style.width = 'auto'; // measure the natural width, not the 100% one
   const w = tbl.scrollWidth;
   tbl.style.width = '';
-  const fs = Math.max(14, Math.min(40, Math.floor((30 * avail) / w * 10) / 10));
+  const fs = Math.max(11, Math.min(40, Math.floor((30 * avail) / w * 10) / 10));
   tbl.style.fontSize = `${fs}px`;
 }
 
@@ -291,7 +293,8 @@ function renderTable() {
     if (state.screen === 1) setTimeout(() => inp.focus({ preventScroll: true }), 0);
   }
   const wrap = $('calcWrap');
-  if (wrap.scrollWidth > wrap.clientWidth + 1) fitTable(); // a long number widened a column
+  // refit if the space changed (panel folded) or a long number widened a column
+  if (wrap.clientWidth !== fitW || wrap.scrollWidth > wrap.clientWidth + 1) fitTable();
   if (active) keepVisible(wrap, tds[active.k][active.c], 60);
 }
 
@@ -373,7 +376,7 @@ export function next() {
   if (pos >= total - 1) { stopAuto(); render(); return; }
   pos++;
   msg = null;
-  if (!collapsedOnce && window.innerWidth < 1700) { collapsedOnce = true; setCollapsed(true); }
+  autoCollapse();
   render();
 }
 export function prev() {
@@ -383,8 +386,13 @@ export function prev() {
   msg = null;
   render();
 }
+// the first time students start filling, fold the settings away to give the table room
+function autoCollapse() {
+  if (!collapsedOnce && window.innerWidth < 1700) { collapsedOnce = true; setCollapsed(true); }
+}
 function fillTo(p) {
   fresh = false;
+  autoCollapse();
   for (let i = pos; i <= p; i++) answered.add(i);
   pos = Math.min(total - 1, p);
   answered.add(pos);
@@ -422,7 +430,10 @@ export function stopAuto() {
   $('cAuto').textContent = '▶ Auto';
 }
 
-function setCollapsed(on) { document.querySelector('.s-calc').classList.toggle('collapsed', on); }
+function setCollapsed(on) {
+  document.querySelector('.s-calc').classList.toggle('collapsed', on);
+  requestAnimationFrame(fitTable);
+}
 
 /* ---------------- left pane ---------------- */
 function buildLeft() {

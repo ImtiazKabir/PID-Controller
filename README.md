@@ -6,7 +6,7 @@ An interactive, classroom-friendly PID controller simulator. Light theme with la
 
 The site is a four-step wizard. Each step fills the window, and **Next ▶** slides to the next one.
 
-It opens on step 2, **Calculate**, with a ready-made example: r(t) = 100, y(0) = 60, Kp = 0.5, Ki = 0.1, Kd = 0.05 and dt = 1. Go back to step 1 to change the target.
+It opens on step 2, **Calculate**, with a ready-made example: r(t) = 100, y(0) = 60, Kp = 0.5, Ki = 0.1, Kd = 0.05 and dt = 1, T = 5 (five steps). Go back to step 1 to change the target.
 
 1. **Target r(t).**
    - Left panel: set `dt`, the start value y(0) and the duration `T`, or pick a preset. y(0) is shown as a blue ring on the graph.
