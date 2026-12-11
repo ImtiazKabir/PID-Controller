@@ -8,7 +8,7 @@ import { initInterpret, enterInterpret, stopInterpret, toggleInterpretPlay } fro
 
 const SCREENS = 4;
 const NEXT_LABEL = ['Next: calculate ▶', 'Next: see the result ▶', 'Next: interpret ▶', ''];
-let reached = 0;
+let reached = 1; // the target is prefilled, so the lesson opens on Calculate
 
 function go(n) {
   n = Math.max(0, Math.min(SCREENS - 1, n));
@@ -67,7 +67,7 @@ function init() {
     else if (e.key === 'PageUp') { e.preventDefault(); go(state.screen - 1); }
   });
 
-  go(0);
+  go(1);
 }
 
 init();

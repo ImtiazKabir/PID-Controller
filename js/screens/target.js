@@ -6,7 +6,7 @@ import { num } from '../math.js';
 
 let editor;
 const undoStack = [];
-let activePreset = 'step';
+let activePreset = 'const100';
 let hlRow = null;
 
 function pushUndo() {
@@ -24,6 +24,7 @@ function undo() {
 function syncInputs() {
   $('dt').value = state.dt;
   $('T').value = state.T;
+  $('y0').value = state.adv.y0;
   $('ymin').value = state.yMin;
   $('ymax').value = state.yMax;
   $('frameCount').textContent = `${nFrames()} steps of ${state.dt} s`;
@@ -31,7 +32,7 @@ function syncInputs() {
 
 function fitY() {
   const eff = effective(state.samples);
-  const lo = Math.min(...eff), hi = Math.max(...eff);
+  const lo = Math.min(...eff, state.adv.y0), hi = Math.max(...eff, state.adv.y0); // keep y(0) visible too
   const span = Math.max(hi - lo, 1);
   state.yMin = Math.floor((lo - 0.2 * span) * 2) / 2;
   state.yMax = Math.ceil((hi + 0.2 * span) * 2) / 2;
@@ -41,7 +42,9 @@ export function loadPreset(pr, undoable = true) {
   if (undoable) pushUndo();
   const n = nFrames(), scale = 10 / state.T;
   state.samples = Array.from({ length: n }, (_, k) => +pr.f(k * state.dt * scale, k).toFixed(6));
-  if (pr.blank) { state.yMin = -0.5; state.yMax = 1.5; } else fitY();
+  if (pr.range) [state.yMin, state.yMax] = pr.range;
+  else if (pr.blank) { state.yMin = Math.min(-0.5, state.adv.y0 - 0.5); state.yMax = Math.max(1.5, state.adv.y0 + 0.5); }
+  else fitY();
   activePreset = pr.id;
   syncInputs();
   buildPresets();
@@ -147,6 +150,14 @@ export function initTarget() {
       editor.draw();
     });
   }
+  $('y0').addEventListener('input', () => {
+    const x = parseFloat($('y0').value);
+    if (!Number.isFinite(x)) return;
+    state.adv.y0 = x;
+    if (x < state.yMin || x > state.yMax) { fitY(); syncInputs(); }
+    editor.draw();
+    recompute();
+  });
   $('snap').addEventListener('change', () => { state.snap = parseFloat($('snap').value) || 0; editor.draw(); });
   $('undo').onclick = undo;
   $('clear').onclick = () => {

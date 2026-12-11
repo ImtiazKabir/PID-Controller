@@ -17,7 +17,8 @@ export const at = (x, arg) => `${v(x)}(${arg})`;                         // y(t+
 export function num(x, d = 3) {
   if (!Number.isFinite(x)) return '∞';
   const a = Math.abs(x);
-  const s = a >= 1e5 ? a.toExponential(2) : a.toFixed(d);
+  let s = a >= 1e5 ? a.toExponential(2) : a.toFixed(d);
+  if (!s.includes('e') && s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, ''); // 1.000 → 1, 0.250 → 0.25
   return (x < 0 && Number(s) !== 0 ? '−' : '') + s;
 }
 // a number that is being substituted: wrap negatives in brackets

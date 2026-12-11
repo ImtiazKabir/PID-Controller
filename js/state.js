@@ -4,14 +4,14 @@ import { simulate, PLANTS } from './sim.js';
 import { effective } from './input.js';
 
 export const state = {
-  dt: 0.1, T: 10, yMin: -0.5, yMax: 1.5, snap: 0.05,
+  dt: 1, T: 20, yMin: 0, yMax: 120, snap: 1,
   samples: [],
-  gains: { Kp: 2, Ki: 1, Kd: 0.1 },
+  gains: { Kp: 0.5, Ki: 0.1, Kd: 0.05 },
   rule: 'integrator',
   ruleParams: Object.fromEntries(
     Object.entries(PLANTS).map(([k, p]) => [k, Object.fromEntries(p.params.map((q) => [q.key, q.value]))]),
   ),
-  adv: { y0: 0, clampOn: false, uMin: -5, uMax: 5, antiWindup: true, dOnMeas: false },
+  adv: { y0: 60, clampOn: false, uMin: -50, uMax: 50, antiWindup: true, dOnMeas: false },
   typing: false,
   sim: null,
   screen: 0,

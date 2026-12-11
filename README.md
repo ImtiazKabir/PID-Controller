@@ -6,17 +6,20 @@ An interactive, classroom-friendly PID controller simulator. Light theme with la
 
 The site is a four-step wizard. Each step fills the window, and **Next ▶** slides to the next one.
 
+It opens on step 2, **Calculate**, with a ready-made example: r(t) = 100, y(0) = 60, Kp = 0.5, Ki = 0.1, Kd = 0.05 and dt = 1. Go back to step 1 to change the target.
+
 1. **Target r(t).**
-   - Left panel: set `dt` and the duration `T`, or pick a preset.
+   - Left panel: set `dt`, the start value y(0) and the duration `T`, or pick a preset. y(0) is shown as a blue ring on the graph.
    - Middle: draw on the large graph paper. Each click sets the value of one `dt` step.
    - Right: a **t | r** table that stays in sync with the graph. Type in it, and hover a row to see that step on the graph.
 2. **Calculate.** This is the main screen, a large table with the columns students use on paper: `t, r, y, e, P, ∫e, I, de/dt, D, u`.
-   - Left panel: set Kp, Ki and Kd, the start value y(0), and the **update rule** that turns u into the next y. The default rule is `y(t+dt) = y(t) + u(t)·dt`; with drag, mass on a spring and slow heater are the other choices.
+   - Left panel: set Kp, Ki and Kd, and the **update rule** that turns u into the next y. The default rule is `y_next = y + u·dt`; with drag, mass on a spring and slow heater are the other choices.
    - Right panel: every rule, written out.
    - **Next cell ▶** fills one cell. Its rule is highlighted with the numbers plugged in, and the cells it uses are outlined in blue.
    - **Fill row**, **Fill all** and **Auto** fill cells faster.
    - **✍️ Let me type each value** has students type each cell. The app checks the answer and offers a hint or the answer.
    - Rows where nothing happens yet (r = y) are filled in from the start.
+   - Numbers use only the decimals they need (1, 0.25, 96.4), up to three.
    - Keys: `→` or `PageDown` for the next cell, `←` or `PageUp` for the previous cell, `Space` for auto. These work with presentation clickers.
 3. **Result.** The computed y is drawn over r, next to a **t | r | y** table. The graph and table are linked by hovering.
 4. **Interpret it.** The two curves, smoothly interpolated, are played back as a story:

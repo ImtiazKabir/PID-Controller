@@ -30,13 +30,15 @@
         <aside class="pane">
           <h2>1 · The target <span class="math"><i>r</i>(<i>t</i>)</span></h2>
           <p class="lead">What should the controller follow? Draw it, pick a preset, or type values in the table.</p>
-          <div class="field"><label for="dt">Time step <span class="math"><i>dt</i></span></label><span class="unit"><input id="dt" type="number" step="0.01" min="0.005" value="0.1"> s</span></div>
-          <div class="field"><label for="T">Duration <span class="math"><i>T</i></span></label><span class="unit"><input id="T" type="number" step="1" min="0.5" value="10"> s</span></div>
-          <div class="field"><label>Graph range</label><span class="unit"><input id="ymin" type="number" step="0.5" value="-0.5"> to <input id="ymax" type="number" step="0.5" value="1.5"></span></div>
+          <div class="field"><label for="dt">Time step <span class="math"><i>dt</i></span></label><span class="unit"><input id="dt" type="number" step="0.1" min="0.005" value="1"> s</span></div>
+          <div class="field"><label for="y0">Start value <span class="math"><i>y</i>(0)</span></label><input id="y0" type="number" step="1" value="60"></div>
+          <div class="field"><label for="T">Duration <span class="math"><i>T</i></span></label><span class="unit"><input id="T" type="number" step="1" min="0.5" value="20"> s</span></div>
+          <div class="field"><label>Graph range</label><span class="unit"><input id="ymin" type="number" step="10" value="0"> to <input id="ymax" type="number" step="10" value="120"></span></div>
           <div class="field"><label for="snap">Snap to</label>
             <select id="snap">
-              <option value="0">off</option><option value="0.01">0.01</option><option value="0.05" selected>0.05</option>
+              <option value="0">off</option><option value="0.01">0.01</option><option value="0.05">0.05</option>
               <option value="0.1">0.1</option><option value="0.25">0.25</option><option value="0.5">0.5</option>
+              <option value="1" selected>1</option><option value="5">5</option><option value="10">10</option>
             </select>
           </div>
           <p class="muted small" id="frameCount"></p>
@@ -75,7 +77,6 @@
           <div class="collapsible">
             <div id="gains"></div>
             <div class="chiprow small" id="gainPresets"></div>
-            <div class="field"><label for="y0">Start value <span class="math"><i>y</i>(0)</span></label><input id="y0" type="number" step="0.1" value="0"></div>
             <h3>Update rule</h3>
             <select id="rule" class="big"></select>
             <div class="rulebox" id="ruleMath"></div>
@@ -84,7 +85,7 @@
               <summary>More options</summary>
               <label class="check"><input id="dOnMeas" type="checkbox"> Use the slope of <span class="math"><i>y</i></span> instead of <span class="math"><i>e</i></span> (no kick on jumps)</label>
               <label class="check"><input id="clampOn" type="checkbox"> Limit <span class="math"><i>u</i></span> to</label>
-              <span class="unit"><input id="uMin" type="number" step="0.5" value="-5"> to <input id="uMax" type="number" step="0.5" value="5"></span>
+              <span class="unit"><input id="uMin" type="number" step="1" value="-50"> to <input id="uMax" type="number" step="1" value="50"></span>
               <label class="check"><input id="antiWindup" type="checkbox" checked> Anti-windup (stop adding to <span class="math">∫<i>e</i></span> while <span class="math"><i>u</i></span> is limited)</label>
             </details>
             <label class="check switch"><input id="typing" type="checkbox"> ✍️ Let me type each value</label>

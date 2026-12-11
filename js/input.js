@@ -18,6 +18,7 @@ const noise = (k) => {
 };
 
 export const PRESETS = [
+  { id: 'const100', name: 'Constant 100', f: () => 100, range: [0, 120] },
   { id: 'step', name: 'Step', f: (t) => (t >= 1 ? 1 : 0) },
   { id: 'square', name: 'Square wave', f: (t) => (t < 1 ? 0 : Math.floor((t - 1) / 3) % 2 === 0 ? 1 : 0) },
   { id: 'pulse', name: 'Pulse', f: (t) => (t >= 1 && t < 2.5 ? 1 : 0) },
@@ -165,7 +166,14 @@ export class Editor {
       ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(l + pw, y); ctx.stroke();
       ctx.fillStyle = '#566074'; ctx.fillText(fmt(v, yt.step), l - 7, y);
     }
-    const xt = ticks(0, T, Math.max(2, Math.floor(pw / 70)));
+    // time ticks land on whole dt steps (no 2.5 s ticks when dt = 1)
+    let xt = ticks(0, T, Math.max(2, Math.floor(pw / 70)));
+    if (Math.abs(xt.step / dt - Math.round(xt.step / dt)) > 1e-6) {
+      const st = Math.max(1, Math.ceil(xt.step / dt)) * dt;
+      const list = [];
+      for (let v = 0; v <= T + 1e-9; v += st) list.push(+v.toFixed(10));
+      xt = { step: st, list };
+    }
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     ctx.lineWidth = 1;
     for (const v of xt.list) {
@@ -210,6 +218,18 @@ export class Editor {
       ctx.fillStyle = '#14213d'; ctx.fill();
     }
     ctx.restore();
+
+    // start value y(0)
+    if (this.s.adv && Number.isFinite(this.s.adv.y0)) {
+      const y0 = this.s.adv.y0, py = Y(y0);
+      if (py >= pt - 2 && py <= pt + ph + 2) {
+        ctx.beginPath(); ctx.arc(l, py, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#2563eb'; ctx.stroke();
+        ctx.font = 'italic 600 16px "STIX Two Text", Cambria, "Times New Roman", serif';
+        ctx.fillStyle = '#2563eb'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText('y(0) = ' + (+y0.toFixed(4)), l + 12, py + (py > pt + 20 ? -14 : 14));
+      }
+    }
 
     // readout
     if (this.hover) {

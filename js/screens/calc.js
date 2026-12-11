@@ -18,8 +18,8 @@ const GAIN_PRESETS = [
   { name: 'Too aggressive', g: { Kp: 18, Ki: 5, Kd: 0 } },
 ];
 const RULES = {
-  integrator: 'y(t+dt) = y(t) + u(t)·dt',
-  car: 'With drag: y(t+dt) = y + dt·(u − b·y)/m',
+  integrator: 'y_next = y + u·dt',
+  car: 'With drag: y_next = y + dt·(u − b·y)/m',
   spring: 'Mass on a spring: v, then y',
   heater: 'Slow heater: h, then y',
 };
@@ -34,7 +34,6 @@ const answered = new Set(), hint = new Set(), typed = new Map();
 let msg = null, structKey = '', tds = [], autoTimer = null, collapsedOnce = false;
 const gainRows = {};
 
-const T1 = `${v('t')} + ${DT}`;
 const sim = () => state.sim;
 const cf = () => state.sim.cfg;
 const ex = () => EXTRA[state.rule];
@@ -132,15 +131,16 @@ function shownKC(k, c) {
 
 /* ---------------- explanation of one cell ---------------- */
 function plantRule(id) {
-  const Y1 = at('y', T1), Y0 = at('y', v('t'));
+  const nx = (x) => `${v(x)}<sub>next</sub>`;
+  const Y1 = nx('y'), Y0 = v('y');
   switch (state.rule) {
-    case 'integrator': return `${Y1} = ${Y0} + ${at('u', v('t'))} · ${DT}`;
+    case 'integrator': return `${Y1} = ${Y0} + ${v('u')} · ${DT}`;
     case 'car': return `${Y1} = ${Y0} + ${DT} · ${frac(`${v('u')} − ${v('b')}·${v('y')}`, v('m'))}`;
     case 'spring': return id === 'x'
-      ? `${at('v', T1)} = ${v('v')} + ${DT} · ${frac(`${v('u')} − ${v('c')}·${v('v')} − ${v('k')}·${v('y')}`, v('m'))}`
-      : `${Y1} = ${Y0} + ${at('v', T1)} · ${DT}`;
+      ? `${nx('v')} = ${v('v')} + ${DT} · ${frac(`${v('u')} − ${v('c')}·${v('v')} − ${v('k')}·${v('y')}`, v('m'))}`
+      : `${Y1} = ${Y0} + ${nx('v')} · ${DT}`;
     case 'heater': return id === 'x'
-      ? `${at('h', T1)} = ${v('h')} + ${DT} · ${frac(`${v('u')} − ${v('h')}`, 'τ<sub>1</sub>')}`
+      ? `${nx('h')} = ${v('h')} + ${DT} · ${frac(`${v('u')} − ${v('h')}`, 'τ<sub>1</sub>')}`
       : `${Y1} = ${Y0} + ${DT} · ${frac(`${v('h')} − ${v('y')}`, 'τ<sub>2</sub>')}`;
   }
   return '';
@@ -456,7 +456,7 @@ function buildLeft() {
     if (Number.isFinite(x)) { state.adv[key] = x; recompute(); }
   });
   const chk = (id, key) => $(id).addEventListener('change', () => { state.adv[key] = $(id).checked; recompute(); });
-  numIn('y0', 'y0'); numIn('uMin', 'uMin'); numIn('uMax', 'uMax');
+  numIn('uMin', 'uMin'); numIn('uMax', 'uMax');
   chk('clampOn', 'clampOn'); chk('antiWindup', 'antiWindup'); chk('dOnMeas', 'dOnMeas');
   $('typing').addEventListener('change', () => {
     state.typing = $('typing').checked;
